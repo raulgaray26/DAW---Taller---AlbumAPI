@@ -3,6 +3,8 @@ import { FotosService } from './fotos.service.js';
 import { CreateFotoDto } from './dto/create-foto.dto.js';
 import { UpdateFotoDto } from './dto/update-foto.dto.js';
 import { QueryFotosDto } from './dto/query-fotos.dto.js';
+import { Public, Roles } from '../auth/decorators.js';
+import { Rol } from '../usuarios/entities/usuario.entity.js';
 
 @Controller('fotos')
 export class FotosController {
@@ -10,11 +12,13 @@ export class FotosController {
         private readonly fotosService: FotosService,
     ) {}
 
+    @Public()
     @Get()
     findAll(@Query() filtro: QueryFotosDto) {
         return this.fotosService.findAll(filtro);
     }
 
+    @Public()
     @Get(':id')
     findOne (@Param('id', ParseIntPipe) id: number){
         return this.fotosService.findOne(id);
@@ -33,6 +37,7 @@ export class FotosController {
         return this.fotosService.update(id, dto);
     }
 
+    @Roles(Rol.ADMIN)
     @Delete(':id')
     @HttpCode(HttpStatus.NO_CONTENT)
     remove(@Param('id', ParseIntPipe) id: number) {
