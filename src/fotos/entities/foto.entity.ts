@@ -3,6 +3,7 @@ import { Column, CreateDateColumn, Entity,
     ManyToOne, JoinTable,
 } from 'typeorm';
 import { Album } from '../../albumes/entities/album.entity.js';
+import { Usuario } from '../../usuarios/entities/usuario.entity.js';
 import { Etiqueta } from './etiqueta.entity.js';
 
 @Entity('fotos')
@@ -36,6 +37,9 @@ export class Foto {
         nullable: true,
     })
     album: Album | null;
+
+    @ManyToOne(() => Usuario, { nullable: true })
+    autor: Usuario | null;
 
     @ManyToMany(() => Etiqueta, (etiqueta) => etiqueta.fotos)
     @JoinTable({

@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
-import { Public } from './decorators.js';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Public, UsuarioActual, type UsuarioAutenticado } from './decorators.js';
 import { AuthService } from './auth.service.js';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RegistroDto } from './dto/registro.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -22,7 +24,7 @@ export class AuthController {
     }
 
     @Get('perfil')
-    perfil(@Req() req: { usuario: { sub: number } }) {
-        return this.usuariosService.findById(req.usuario.sub);
+    perfil(@UsuarioActual() usuario: UsuarioAutenticado) {
+        return this.usuariosService.findById(usuario.sub);
     }
 }
