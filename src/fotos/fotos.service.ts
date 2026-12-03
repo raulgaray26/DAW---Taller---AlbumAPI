@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Between, ILike, In, Repository } from 'typeorm';
+import type { UsuarioAutenticado } from '../auth/decorators.js';
+import { Rol } from '../usuarios/entities/usuario.entity.js';
 import { CreateFotoDto } from './dto/create-foto.dto.js';
 import { UpdateFotoDto } from './dto/update-foto.dto.js';
 import { Etiqueta } from './entities/etiqueta.entity.js';
@@ -31,7 +33,8 @@ export class FotosService {
                 ...(q && { titulo: ILike(`%${q}%`) }),
                 ...(etiqueta && { etiquetas: { texto: etiqueta } }),
             },
-            relations: { album: true, etiquetas: true },
+            relations: { album: true, etiquetas: true, autor: true },
+            select: { autor: { id: true, nombre: true } },
             relationLoadStrategy: 'query',
             order: { calificacion: ordenCalificacion, id: 'ASC' },
             skip: (page - 1) * limit,
@@ -43,7 +46,8 @@ export class FotosService {
     async findOne(id: number): Promise<Foto> {
         const foto = await this.fotosRepo.findOne({
             where: { id },
-            relations: { album: true, etiquetas: true },
+            relations: { album: true, etiquetas: true, autor: true },
+            select: { autor: { id: true, nombre: true } },
         });
         if (!foto) {
             throw new NotFoundException(`Foto ${id} no encontrada`);
@@ -51,11 +55,12 @@ export class FotosService {
         return foto;
     }
 
-    async create({ albumId = null, etiquetas, ...datos }: CreateFotoDto): Promise<Foto> {
+    async create({ albumId = null, etiquetas, ...datos }: CreateFotoDto, autorId: number): Promise<Foto> {
         const guardada = await this.fotosRepo.manager.transaction(async (manager) => {
             const fotosRepo = manager.getRepository(Foto);
             const foto = fotosRepo.create({
                 ...datos,
+                autor: { id: autorId },
                 album: albumId === null ? null : { id: albumId },
                 etiquetas: await this.buscarOCrearEtiquetas(manager.getRepository(Etiqueta), etiquetas),
             });
@@ -64,8 +69,11 @@ export class FotosService {
         return this.findOne(guardada.id);
     }
 
-    async update(id: number, { albumId, etiquetas, ...datos }: UpdateFotoDto): Promise<Foto> {
+    async update(id: number, { albumId, etiquetas, ...datos }: UpdateFotoDto, usuario: UsuarioAutenticado): Promise<Foto> {
         const foto = await this.findOne(id);
+        if (usuario.rol !== Rol.ADMIN && foto.autor?.id !== usuario.sub) {
+            throw new ForbiddenException('Solo el autor o un administrador puede editar esta foto');
+        }
         Object.assign(foto, datos);
         if (albumId !== undefined) {
             foto.album = albumId === null ? null : { id: albumId } as Foto['album'];

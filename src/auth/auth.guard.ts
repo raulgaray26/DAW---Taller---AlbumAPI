@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
+import { IS_PUBLIC } from './decorators.js';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
