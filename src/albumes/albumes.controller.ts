@@ -1,8 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AlbumesService } from './albumes.service.js';
 import { CreateAlbumDto } from './dto/create-album.dto.js';
 import { UpdateAlbumDto } from './dto/update-album.dto.js';
 
+@ApiTags('albumes')
+@ApiBearerAuth()
 @Controller('albumes')
 export class AlbumesController {
     constructor(private readonly albumesService: AlbumesService) {}
