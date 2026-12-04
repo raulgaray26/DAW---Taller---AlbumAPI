@@ -1,4 +1,4 @@
-# Álbum de fotos · API
+# Álbum de fotos - API
 
 Backend del proyecto de Desarrollo de Aplicaciones Web. La API permite consultar una galería, organizar fotos en álbumes, añadir etiquetas y gestionar usuarios. El frontend de Angular consume esta API por HTTP.
 
@@ -8,12 +8,6 @@ Backend del proyecto de Desarrollo de Aplicaciones Web. La API permite consultar
 - [Repositorio del frontend](https://github.com/raulgaray26/DAW---Taller---AlbumFrontend)
 
 ## Arquitectura
-
-```mermaid
-flowchart LR
-    Angular["Angular 22 · sitio estático en Render"] -->|HTTPS y JSON| Nest["NestJS 12 · servicio web en Render"]
-    Nest -->|TypeORM y TLS| Neon["PostgreSQL · Neon"]
-```
 
 Los controladores de NestJS reciben las peticiones, los DTO validan los datos y los servicios aplican las reglas de la aplicación. TypeORM guarda las fotos, los álbumes, las etiquetas y los usuarios en PostgreSQL. Cada foto se muestra a partir de la URL de imagen almacenada en `ruta`.
 
@@ -88,16 +82,7 @@ La API se publica desde la rama `main` como **Web Service** gratuito en Render. 
 | `CORS_ORIGIN` | `https://album-frontend-raulgaray26.onrender.com` |
 | `DATABASE_URL` y `JWT_SECRET` | Variables privadas del servicio |
 
-- **Render.** En el panel del servicio, **Deploys** muestra el despliegue activo y el commit. **Logs** muestra el inicio de NestJS y sus errores. **Environment** muestra las variables del servicio para quienes tengan acceso al espacio. [Panel de la API en Render](https://dashboard.render.com/web/srv-dc9esl59el5s73ef9blg)
-- **Neon.** Entra al proyecto `my-first-project`. Abre **Postgres database → Tables** y selecciona la rama `production` y la base `neondb`. Puedes abrir `fotos` para ver el catálogo y `migrations` para ver la migración aplicada. [Consola de Neon](https://console.neon.tech/) · [Guía del editor SQL](https://neon.com/docs/get-started/query-with-neon-sql-editor)
+- **Render.** En el panel del servicio, **Deploys** muestra el despliegue activo y el commit. **Logs** muestra el inicio de NestJS y sus errores. **Environment** muestra las variables del servicio para quienes tengan acceso al espacio.
+- **Neon.** En el panel el proyecto `my-first-project`, la rama `production` y la base `neondb` se pueden visualizar los datos.
 
-En **Postgres database → SQL Editor** puedes comprobar la carga con una consulta de lectura.
-
-```sql
-SELECT id, titulo, calificacion, ruta
-FROM fotos
-ORDER BY id
-LIMIT 20;
-```
-
-La API gratuita de Render entra en reposo después de 15 minutos sin tráfico. La primera petición tras ese periodo puede tardar alrededor de un minuto. [Límites del plan gratuito de Render](https://render.com/docs/free)
+La API gratuita de Render entra en reposo después de 15 minutos sin tráfico. La primera petición tras ese periodo puede tardar alrededor de un minuto.
