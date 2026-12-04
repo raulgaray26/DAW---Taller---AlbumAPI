@@ -44,31 +44,30 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
-## Run tests
+## Pruebas e2e
+
+Usa una base PostgreSQL separada para las pruebas. Configura `DB_NAME` con su nombre y conserva las demás variables locales de conexión. `seed` reemplaza los álbumes, fotos y etiquetas de la base seleccionada y, si falta, crea el administrador de práctica `admin@album.com`. Su contraseña local por defecto es `Admin12345`. Puedes cambiarla para un administrador nuevo con `SEED_ADMIN_PASSWORD`.
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run migration:run
+npm run seed
+npm run test:e2e
 ```
 
-## Deployment
+## Migraciones y despliegue
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+En desarrollo, la API usa las variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`. Swagger está en `http://localhost:3000/docs`.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+La primera migración crea las tablas en una base vacía. Para generar migraciones posteriores, usa una base con el esquema anterior a los cambios en las entidades.
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run migration:generate -- src/migrations/NombreDelCambio
+npm run migration:run
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+En Render, crea un Web Service de Node con el repositorio de la API. Usa `npm ci --include=dev && npm run build` para compilar y `npm run start:prod` para iniciar. Configura `NODE_ENV=production`, `DATABASE_URL` con la conexión SSL de Neon, `JWT_SECRET` y `CORS_ORIGIN` con el origen de Angular. NestJS aplica las migraciones pendientes al iniciar. Para el primer despliegue, usa una base Neon vacía.
+
+Para `taller9`, configura `API_URL` en `src/app/api.config.ts` con la URL pública de la API terminada en `/api`. Puedes publicar Angular en un Static Site de Render con `npm ci && npm run build`, el directorio `dist/taller9/browser` y una regla de reescritura de `/*` a `/index.html`.
 
 ## Observability
 
