@@ -1,52 +1,69 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Álbum de fotos · API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend del proyecto de Desarrollo de Aplicaciones Web. La API permite consultar una galería, organizar fotos en álbumes, añadir etiquetas y gestionar usuarios. El frontend de Angular consume esta API por HTTP.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+- [Galería publicada](https://album-frontend-raulgaray26.onrender.com)
+- [Swagger de producción](https://album-api-raulgaray26.onrender.com/docs)
+- [Respuesta de ejemplo de la API](https://album-api-raulgaray26.onrender.com/api/fotos?page=1&limit=12)
+- [Repositorio del frontend](https://github.com/raulgaray26/DAW---Taller---AlbumFrontend)
 
-## Description
+## Arquitectura
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```mermaid
+flowchart LR
+    Angular["Angular 22 · sitio estático en Render"] -->|HTTPS y JSON| Nest["NestJS 12 · servicio web en Render"]
+    Nest -->|TypeORM y TLS| Neon["PostgreSQL · Neon"]
 ```
 
-## Compile and run the project
+Los controladores de NestJS reciben las peticiones, los DTO validan los datos y los servicios aplican las reglas de la aplicación. TypeORM guarda las fotos, los álbumes, las etiquetas y los usuarios en PostgreSQL. Cada foto se muestra a partir de la URL de imagen almacenada en `ruta`.
 
-```bash
-# development
-$ npm run start
+El login devuelve un JWT. Angular lo envía en la cabecera `Authorization: Bearer <token>` cuando llama a la API. NestJS verifica el token y aplica los permisos de cada ruta. Helmet agrega cabeceras HTTP de seguridad y CORS permite las peticiones desde el origen configurado para Angular.
 
-# watch mode
-$ npm run start:dev
+## Rutas principales
 
-# production mode
-$ npm run start:prod
+| Operación | Ruta | Acceso |
+| --- | --- | --- |
+| Listar fotos | `GET /api/fotos` | Público |
+| Consultar una foto | `GET /api/fotos/:id` | Público |
+| Crear una foto | `POST /api/fotos` | Usuario autenticado |
+| Editar una foto | `PATCH /api/fotos/:id` | Autor de la foto o administrador |
+| Eliminar una foto | `DELETE /api/fotos/:id` | Administrador |
+| Registrarse e iniciar sesión | `POST /api/auth/registro`, `POST /api/auth/login` | Público |
+| Consultar el perfil | `GET /api/auth/perfil` | Usuario autenticado |
+| Gestionar álbumes y consultar sus fotos | `/api/albumes`, `/api/albumes/:id/fotos` | Usuario autenticado |
+
+El listado admite paginación, búsqueda por título y filtros por calificación y etiqueta. Su respuesta incluye `data` con las fotos, `total` con el número de coincidencias, `page` con la página actual y `limit` con el tamaño de página.
+
+Para probar una ruta protegida en Swagger, crea una cuenta de prueba en la galería o en `POST /api/auth/registro`. Ejecuta `POST /api/auth/login` desde Swagger, copia el valor de `access_token` y pégalo en **Authorize**. Luego abre `GET /api/auth/perfil` y usa **Try it out → Execute**. Una sesión válida devuelve `200`.
+
+## Ejecutar en local
+
+Se usó Node.js 24. Ten disponible una base PostgreSQL y crea un archivo `.env` en la raíz de este repositorio con los valores de tu entorno.
+
+```dotenv
+PORT=3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=tu_clave_local
+DB_NAME=album_api
+JWT_SECRET=una_clave_larga_para_desarrollo
+JWT_EXPIRES_IN=1h
+CORS_ORIGIN=http://localhost:4200
 ```
 
-## Pruebas e2e
+```bash
+npm ci
+npm run start:dev
+```
 
-Usa una base PostgreSQL separada para las pruebas. Configura `DB_NAME` con su nombre y conserva las demás variables locales de conexión. `seed` reemplaza los álbumes, fotos y etiquetas de la base seleccionada y, si falta, crea el administrador de práctica `admin@album.com`. Su contraseña local por defecto es `Admin12345`. Puedes cambiarla para un administrador nuevo con `SEED_ADMIN_PASSWORD`.
+La API local queda en `http://localhost:3000/api` y Swagger en `http://localhost:3000/docs`. El frontend en modo desarrollo usa esta API.
+
+### Migraciones, seed y pruebas
+
+La migración inicial versiona el esquema. En desarrollo, TypeORM sincroniza las entidades al arrancar. En producción, la sincronización automática se desactiva y la API aplica las migraciones pendientes al iniciar.
+
+Para reproducir las pruebas e2e, apunta `DB_NAME` a una base local vacía y separada. El seed reemplaza las fotos, los álbumes y las etiquetas de la base a la que apunta, por lo que estos comandos deben ejecutarse sobre la base de pruebas.
 
 ```bash
 npm run migration:run
@@ -54,78 +71,33 @@ npm run seed
 npm run test:e2e
 ```
 
-## Migraciones y despliegue
+El seed carga 3 álbumes, 6 etiquetas y 20 fotos de muestra. También crea `admin@album.com` si hace falta. La contraseña predeterminada de esa cuenta para las pruebas locales es `Admin12345`. En producción se usó una contraseña distinta, guardada en Render como `SEED_ADMIN_PASSWORD`.
 
-En desarrollo, la API usa las variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`. Swagger está en `http://localhost:3000/docs`.
+Las cinco pruebas e2e usan Vitest y Supertest. Comprueban el listado paginado, los códigos `404`, `401` y `400`, y que un administrador puede crear y eliminar una foto con respuestas `201` y `204`.
 
-La primera migración crea las tablas en una base vacía. Para generar migraciones posteriores, usa una base con el esquema anterior a los cambios en las entidades.
+## Despliegue y revisión en los paneles
 
-```bash
-npm run migration:generate -- src/migrations/NombreDelCambio
-npm run migration:run
+La API se publica desde la rama `main` como **Web Service** gratuito en Render. Angular se publica como **Static Site** en el mismo espacio. PostgreSQL está en el plan gratuito de Neon. Esta instalación usa la base `neondb` de la rama `production` y se cargó con el catálogo de muestra.
+
+| Configuración de la API en Render | Valor |
+| --- | --- |
+| Compilación | `npm ci --include=dev && npm run build` |
+| Inicio | `npm run start:prod` |
+| Comprobación de salud | `/api/fotos` |
+| `NODE_ENV` | `production` |
+| `CORS_ORIGIN` | `https://album-frontend-raulgaray26.onrender.com` |
+| `DATABASE_URL` y `JWT_SECRET` | Variables privadas del servicio |
+
+- **Render.** En el panel del servicio, **Deploys** muestra el despliegue activo y el commit. **Logs** muestra el inicio de NestJS y sus errores. **Environment** muestra las variables del servicio para quienes tengan acceso al espacio. [Panel de la API en Render](https://dashboard.render.com/web/srv-dc9esl59el5s73ef9blg)
+- **Neon.** Entra al proyecto `my-first-project`. Abre **Postgres database → Tables** y selecciona la rama `production` y la base `neondb`. Puedes abrir `fotos` para ver el catálogo y `migrations` para ver la migración aplicada. [Consola de Neon](https://console.neon.tech/) · [Guía del editor SQL](https://neon.com/docs/get-started/query-with-neon-sql-editor)
+
+En **Postgres database → SQL Editor** puedes comprobar la carga con una consulta de lectura.
+
+```sql
+SELECT id, titulo, calificacion, ruta
+FROM fotos
+ORDER BY id
+LIMIT 20;
 ```
 
-En Render, crea un Web Service de Node con el repositorio de la API. Usa `npm ci --include=dev && npm run build` para compilar y `npm run start:prod` para iniciar. Configura `NODE_ENV=production`, `DATABASE_URL` con la conexión SSL de Neon, `JWT_SECRET` y `CORS_ORIGIN` con el origen de Angular. NestJS aplica las migraciones pendientes al iniciar. Para el primer despliegue, usa una base Neon vacía.
-
-Para `taller9`, configura `API_URL` en `src/app/api.config.ts` con la URL pública de la API terminada en `/api`. Puedes publicar Angular en un Static Site de Render con `npm ci && npm run build`, el directorio `dist/taller9/browser` y una regla de reescritura de `/*` a `/index.html`.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+La API gratuita de Render entra en reposo después de 15 minutos sin tráfico. La primera petición tras ese periodo puede tardar alrededor de un minuto. [Límites del plan gratuito de Render](https://render.com/docs/free)
